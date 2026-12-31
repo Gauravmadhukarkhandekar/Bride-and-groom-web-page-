@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Admin · Dr. Akshay &amp; Dr. Prutha</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+
+<!-- ============ PIN Gate ============ -->
+<section class="pin-gate" id="pinGate">
+  <div class="pin-card">
+    <p class="eyebrow">Wedding Studio Admin</p>
+    <h1 class="pin-title script gold-text">Akshay &amp; Prutha</h1>
+    <p class="pin-sub">Enter your admin PIN to upload and manage wedding photographs.</p>
+    <form id="pinForm" class="pin-form">
+      <input type="password" id="pinInput" class="input pin-input" inputmode="numeric" placeholder="Enter PIN (default: 2901)" autocomplete="off" required>
+      <button type="submit" class="btn btn--solid">Unlock Photo Manager</button>
+      <p class="pin-err" id="pinErr" hidden>Incorrect PIN. Default PIN is 2901 (editable in config.js).</p>
+    </form>
+    <a href="index.html?open=1" class="pin-back">← Back to Wedding Invitation</a>
+  </div>
+</section>
+
+<!-- ============ Admin App ============ -->
+<div class="app" id="adminApp" hidden>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <span class="topbar__mono script gold-text">A &amp; P</span>
+      <div>
+        <p class="eyebrow">Photo Manager</p>
+        <p class="topbar__sub">Dr. Akshay &amp; Dr. Prutha · 29 January 2027</p>
+      </div>
+    </div>
+    <div class="topbar__actions">
+      <span class="status-pill" id="folderStatus">Folder not connected</span>
+      <button type="button" class="btn btn--solid" id="connectFolderBtn">Connect Project Folder</button>
+      <button type="button" class="btn" id="saveAllBtn" disabled>Save Changes</button>
+      <a href="index.html?open=1" target="_blank" class="btn">Preview Site ↗</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Connection Guide Banner -->
+    <section class="banner" id="folderBanner">
+      <div class="banner__text">
+        <p class="eyebrow">How Direct Save Works</p>
+        <h2>Save photos straight to your project folder — zero backend needed</h2>
+        <p>Click <strong>Connect Project Folder</strong> above and select your <code>Bride-and-groom-web-page-</code> folder (works in Chrome &amp; Edge). Every photo you upload will be automatically resized, saved into <code>assets/img/</code>, and wired into <code>assets/js/photos.js</code> ready to deploy to Cloudflare Pages, Netlify, or Vercel.</p>
+      </div>
+      <div class="banner__actions">
+        <button type="button" class="btn btn--solid" id="connectBannerBtn">Connect Project Folder</button>
+        <button type="button" class="btn btn--ghost" id="downloadPhotosJsBtn">Download photos.js</button>
+      </div>
+    </section>
+
+    <!-- Featured Page Slots -->
+    <section class="panel">
+      <header class="panel__head">
+        <div>
+          <p class="eyebrow">Section 1</p>
+          <h2>Featured Page Photos</h2>
+          <p class="muted">Click or drag-and-drop a photo onto any card to replace that section's image.</p>
+        </div>
+      </header>
+      <div class="slots-grid" id="featuredGrid"></div>
+    </section>
+
+    <!-- Gallery Manager -->
+    <section class="panel">
+      <header class="panel__head panel__head--split">
+        <div>
+          <p class="eyebrow">Section 2</p>
+          <h2>Photo Gallery &amp; Golden Hour Reel</h2>
+          <p class="muted">Upload multiple photos at once into any category, edit captions, reorder, or toggle Golden Hour Reel.</p>
+        </div>
+        <div class="bulk-upload">
+          <select id="bulkCategory" class="input input--sm" aria-label="Category for new uploads">
+            <option value="individual">Category: Bride &amp; Groom</option>
+            <option value="couple" selected>Category: Couple</option>
+            <option value="engagement">Category: Engagement</option>
+            <option value="prewedding">Category: Pre-Wedding</option>
+            <option value="family">Category: Family</option>
+          </select>
+          <label class="btn btn--solid upload-label">
+            + Upload Gallery Photos
+            <input type="file" id="bulkInput" accept="image/*" multiple hidden>
+          </label>
+        </div>
+      </header>
+
+      <div class="filter-bar" id="adminFilters">
+        <button type="button" class="chip is-active" data-filter="all">All (<span data-count="all">0</span>)</button>
+        <button type="button" class="chip" data-filter="individual">Bride &amp; Groom (<span data-count="individual">0</span>)</button>
+        <button type="button" class="chip" data-filter="couple">Couple (<span data-count="couple">0</span>)</button>
+        <button type="button" class="chip" data-filter="engagement">Engagement (<span data-count="engagement">0</span>)</button>
+        <button type="button" class="chip" data-filter="prewedding">Pre-Wedding (<span data-count="prewedding">0</span>)</button>
+        <button type="button" class="chip" data-filter="family">Family (<span data-count="family">0</span>)</button>
+      </div>
+
+      <div class="dropzone" id="galleryDropzone">
+        <p><strong>Drag &amp; drop multiple photos here</strong> to add them to the selected category</p>
+        <p class="muted">Automatically optimized to crisp, fast-loading JPEGs (max 1600px)</p>
+      </div>
+
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/photos.js"></script>
+<script src="assets/js/admin.js"></script>
+</body>
+</html>
