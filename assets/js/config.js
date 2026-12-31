@@ -41,7 +41,7 @@ window.WEDDING = {
   hosts: "The Patil & Kalyani Families",
 
   // Background wedding song (plays smoothly when the invitation seal is tapped)
-  music: "assets/audio/wedding-song.mp3?v=2",
+  music: "assets/audio/wedding-song.mp3?v=3",
 
   // RSVP configuration
   // Optional: add a WhatsApp number (with country code, digits only, e.g. "919876543210")
