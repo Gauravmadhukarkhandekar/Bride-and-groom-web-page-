@@ -759,13 +759,27 @@
     $('#hashtag').addEventListener('click', () => copy(W.hashtag || '', `Copied ${W.hashtag}`));
     $('#shareBtn').addEventListener('click', async () => {
       const url = location.href.split('#')[0].replace(/[?&]open=1/, '');
+      const text = [
+        'With joy in our hearts, we invite you to celebrate our wedding with us. Your presence and blessings will make our special day even more memorable. ✨❤️',
+        '',
+        '📅 Wedding: 29 January 2027 · Muhurt 12:37 PM',
+        `Wedding location: ${W.venue?.name}, ${W.venue?.city}`,
+        '',
+        '🥂 Reception: 29 January 2027 · 7:00 PM',
+        `Reception location: ${W.venue?.name}, ${W.venue?.city}`,
+        '',
+        'Please find our invitation, event details & RSVP here:',
+        url,
+        '',
+        'We look forward to celebrating together!',
+      ].join('\n');
       const data = {
-        title: 'Dr. Akshay & Dr. Prutha · Wedding Invitation',
-        text: `You are warmly invited to the wedding of Dr. Akshay & Dr. Prutha — ${enDate(muhurt)} at ${W.venue?.name}.`,
+        title: 'Dr. Akshay & Dr. Prutha · Wedding Invitation · 29 January 2027',
+        text,
         url,
       };
       if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; } }
-      copy(url, 'Invitation link copied');
+      copy(text, 'WhatsApp invitation message copied!');
     });
   }
 

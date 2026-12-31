@@ -211,6 +211,108 @@ window.REEL = ${JSON.stringify(state.reel, null, 2)};
     $('#saveAllBtn').disabled = !dirHandle || (!state.dirty && state.pendingBlobs.size === 0);
   }
 
+  /* --------------------------------------------------- OG preview builder */
+  async function buildOgImage(heroBlob) {
+    const url = URL.createObjectURL(heroBlob);
+    try {
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = url;
+      });
+      await (document.fonts?.ready || Promise.resolve());
+      const Wc = 1200, Hc = 630;
+      const cv = document.createElement('canvas');
+      cv.width = Wc; cv.height = Hc;
+      const ctx = cv.getContext('2d');
+
+      // Deep Paithani wine radial gradient
+      const bg = ctx.createRadialGradient(Wc * 0.62, Hc * 0.45, 40, Wc * 0.62, Hc * 0.45, Wc * 0.78);
+      bg.addColorStop(0, '#541122');
+      bg.addColorStop(0.55, '#2b0912');
+      bg.addColorStop(1, '#140409');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, Wc, Hc);
+
+      // Double gold frame
+      ctx.strokeStyle = '#8c6a28';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(16, 16, Wc - 32, Hc - 32);
+      ctx.strokeStyle = '#c9a24d';
+      ctx.strokeRect(26, 26, Wc - 52, Hc - 52);
+
+      // Arch couple photo on the left
+      const ax = 84, ay = 52, aw = 376, ah = 526, r = aw / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ax + r, ay + r, r, Math.PI, 0, false);
+      ctx.lineTo(ax + aw, ay + ah);
+      ctx.lineTo(ax, ay + ah);
+      ctx.closePath();
+      ctx.clip();
+      const scale = Math.max(aw / img.naturalWidth, ah / img.naturalHeight);
+      const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+      ctx.drawImage(img, ax + (aw - dw) / 2, ay + (ah - dh) * 0.25, dw, dh);
+      ctx.restore();
+
+      // Gold arch outline
+      ctx.strokeStyle = '#d9b766';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ax + r, ay + r, r + 1, Math.PI, 0, false);
+      ctx.lineTo(ax + aw + 1, ay + ah + 1);
+      ctx.lineTo(ax - 1, ay + ah + 1);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Right column typography
+      const rx = 830;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#c9a24d';
+      ctx.font = '500 18px "Cinzel", Georgia, serif';
+      ctx.fillText('||  SHREE GANESHAYA NAMAH  ||', rx, 146);
+
+      ctx.fillStyle = '#e6c97f';
+      ctx.font = '500 17px "Cinzel", Georgia, serif';
+      ctx.fillText('THE  WEDDING  OF', rx, 190);
+
+      // Script names
+      const grad = ctx.createLinearGradient(rx - 220, 240, rx + 220, 310);
+      grad.addColorStop(0, '#c9a24d');
+      grad.addColorStop(0.5, '#fff0c4');
+      grad.addColorStop(1, '#c9a24d');
+      ctx.fillStyle = grad;
+      ctx.font = '400 104px "Pinyon Script", Georgia, cursive';
+      ctx.fillText('Akshay & Prutha', rx, 304);
+
+      // Divider
+      ctx.strokeStyle = '#8c6a28';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rx - 150, 344);
+      ctx.lineTo(rx + 150, 344);
+      ctx.stroke();
+
+      // Date, muhurt & venue
+      ctx.fillStyle = '#f8f1e3';
+      ctx.font = '500 22px "Cinzel", Georgia, serif';
+      ctx.fillText('FRIDAY,  29  JANUARY  2027', rx, 396);
+
+      ctx.fillStyle = '#e6c97f';
+      ctx.font = 'italic 27px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText('Muhurt 12:37 PM  ·  Aamrai Resort, Kondigre', rx, 444);
+
+      ctx.fillStyle = '#c9a24d';
+      ctx.font = '500 16px "Cinzel", Georgia, serif';
+      ctx.fillText((W.hashtag || '#AKSHAYWEDSPRUTHA').toUpperCase(), rx, 502);
+
+      return await new Promise(resolve => cv.toBlob(resolve, 'image/jpeg', 0.92));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
   /* -------------------------------------------------------- featured slots */
   async function handleFeaturedUpload(slot, file) {
     if (!file || !file.type.startsWith('image/')) {
@@ -221,6 +323,14 @@ window.REEL = ${JSON.stringify(state.reel, null, 2)};
       const opt = await optimizeImage(file, slot.key === 'ganpati' ? 900 : 1600);
       state.previews[slot.key] = opt.previewUrl;
       state.pendingBlobs.set(slot.file, opt.blob);
+
+      // Also regenerate the WhatsApp / Open Graph preview card (og.jpg) when Hero photo changes
+      if (slot.key === 'hero') {
+        try {
+          const ogBlob = await buildOgImage(opt.blob);
+          if (ogBlob) state.pendingBlobs.set('og.jpg', ogBlob);
+        } catch { /* non-blocking */ }
+      }
 
       if (slot.directImg) {
         state.ganpatiSrc = `assets/img/${slot.file}`;
