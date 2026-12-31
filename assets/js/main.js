@@ -270,6 +270,44 @@
     };
   })();
 
+  /* ----------------------------------------------------------------- audio */
+  const audio = (() => {
+    const btn = $('#sound');
+    let playing = false, el = null, fadeT = null;
+    function ui() {
+      if (!btn) return;
+      btn.classList.toggle('is-on', playing);
+      btn.setAttribute('aria-pressed', String(playing));
+      btn.setAttribute('aria-label', playing ? 'Pause music' : 'Play music');
+    }
+    function start() {
+      if (playing || !W.music) return;
+      playing = true; ui();
+      el = el || Object.assign(new Audio(W.music), { loop: true, preload: 'auto' });
+      el.volume = 0;
+      el.play().catch(() => { playing = false; ui(); });
+      let v = 0;
+      clearInterval(fadeT);
+      fadeT = setInterval(() => {
+        v = Math.min(.75, v + .025);
+        if (el) el.volume = v;
+        if (v >= .75) clearInterval(fadeT);
+      }, 80);
+    }
+    function stop() {
+      if (!playing) return;
+      playing = false; ui();
+      clearInterval(fadeT);
+      if (el) el.pause();
+    }
+    if (btn) btn.addEventListener('click', () => (playing ? stop() : start()));
+    let wasPlaying = false;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { wasPlaying = playing; stop(); } else if (wasPlaying) start();
+    });
+    return { start, stop };
+  })();
+
   /* ----------------------------------------------------------------- lenis */
   let lenis = null;
   if (!reduce && window.Lenis) {
@@ -308,6 +346,7 @@
     if (opened) return;
     opened = true;
     try { sessionStorage.setItem('ap-open', '1'); } catch { /* private mode */ }
+    audio.start();
     gate.classList.add('is-opening');
     const r = $('#openInvite').getBoundingClientRect();
     fx.burst(r.left + r.width / 2, r.top + r.height / 2, 110, .5);
