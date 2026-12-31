@@ -40,10 +40,6 @@ window.WEDDING = {
 
   hosts: "The Patil & Kalyani Families",
 
-  // Optional: path to your own song, e.g. "assets/audio/song.mp3".
-  // Leave empty ("") to use the built-in ambient tanpura drone instead.
-  music: "",
-
   // RSVP configuration
   // Optional: add a WhatsApp number (with country code, digits only, e.g. "919876543210")
   // or a Formspree / Google Apps Script endpoint URL to collect RSVPs online.

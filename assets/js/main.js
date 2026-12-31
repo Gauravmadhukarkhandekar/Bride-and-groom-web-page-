@@ -270,98 +270,6 @@
     };
   })();
 
-  /* ----------------------------------------------------------------- audio */
-  const audio = (() => {
-    let ctx, master, bus, playing = false, timer, next = 0, beat = 0, wave, el, fadeT;
-    const SA = 138.59; // C#3
-    function ensure() {
-      if (ctx) return ctx;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-      master = ctx.createGain(); master.gain.value = 0;
-      const comp = ctx.createDynamicsCompressor();
-      master.connect(comp); comp.connect(ctx.destination);
-      bus = ctx.createGain();
-      const verb = ctx.createConvolver();
-      const len = ctx.sampleRate * 3.4, ir = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-      verb.buffer = ir;
-      const wet = ctx.createGain(); wet.gain.value = .55;
-      bus.connect(master); bus.connect(verb); verb.connect(wet); wet.connect(master);
-      const amps = [0, 1, .62, .48, .52, .38, .44, .3, .32, .22, .2, .15, .12, .1, .08, .06, .05, .04];
-      wave = ctx.createPeriodicWave(new Float32Array(amps.length), new Float32Array(amps));
-      return ctx;
-    }
-    function pluck(f, t, dur, vol) {
-      [0, .6].forEach((det, j) => {
-        const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-        o.setPeriodicWave(wave); o.frequency.value = f + det;
-        lp.type = 'lowpass'; lp.Q.value = .5;
-        lp.frequency.setValueAtTime(f * 16, t); lp.frequency.exponentialRampToValueAtTime(f * 3, t + dur);
-        const v = vol * (j ? .45 : 1);
-        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-        o.connect(lp); lp.connect(g); g.connect(bus);
-        o.start(t); o.stop(t + dur + .1);
-      });
-    }
-    function schedule() {
-      while (next < ctx.currentTime + 1.5) {
-        const i = beat % 4;
-        pluck([SA * .75, SA, SA, SA / 2][i], next, i === 3 ? 6.5 : 4.8, i === 3 ? .2 : .14);
-        next += i === 3 ? 1.6 : 1.05;
-        beat++;
-      }
-    }
-    function bell() {
-      if (!ensure()) return;
-      ctx.resume();
-      const t = ctx.currentTime + .03, f0 = 587;
-      [[1, 1, 3.4], [2.02, .42, 2.3], [2.76, .5, 2.5], [5.4, .2, 1.3], [8.93, .1, .8]].forEach(([r, a, d]) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = f0 * r;
-        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.13 * a, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-        o.connect(g); g.connect(ctx.destination); g.connect(bus);
-        o.start(t); o.stop(t + d + .05);
-      });
-    }
-    const btn = $('#sound');
-    function ui() { btn.classList.toggle('is-on', playing); btn.setAttribute('aria-pressed', String(playing)); btn.setAttribute('aria-label', playing ? 'Pause music' : 'Play music'); }
-    function start() {
-      if (playing) return;
-      playing = true; ui();
-      if (W.music) {
-        el = el || Object.assign(new Audio(W.music), { loop: true, preload: 'auto' });
-        el.volume = 0;
-        el.play().catch(() => { playing = false; ui(); });
-        let v = 0;
-        clearInterval(fadeT);
-        fadeT = setInterval(() => { v = Math.min(.7, v + .012); el.volume = v; if (v >= .7) clearInterval(fadeT); }, 80);
-        return;
-      }
-      if (!ensure()) { playing = false; ui(); return; }
-      ctx.resume();
-      next = ctx.currentTime + .15;
-      master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setTargetAtTime(.55, ctx.currentTime, .9);
-      schedule();
-      timer = setInterval(schedule, 250);
-    }
-    function stop() {
-      if (!playing) return;
-      playing = false; ui();
-      if (W.music && el) { clearInterval(fadeT); el.pause(); return; }
-      clearInterval(timer);
-      if (master && ctx) master.gain.setTargetAtTime(0, ctx.currentTime, .25);
-    }
-    btn.addEventListener('click', () => (playing ? stop() : start()));
-    let wasPlaying = false;
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { wasPlaying = playing; stop(); } else if (wasPlaying) start();
-    });
-    return { bell, start, stop };
-  })();
-
   /* ----------------------------------------------------------------- lenis */
   let lenis = null;
   if (!reduce && window.Lenis) {
@@ -400,8 +308,6 @@
     if (opened) return;
     opened = true;
     try { sessionStorage.setItem('ap-open', '1'); } catch { /* private mode */ }
-    audio.bell();
-    if (W.music) audio.start(); else setTimeout(() => audio.start(), 900);
     gate.classList.add('is-opening');
     const r = $('#openInvite').getBoundingClientRect();
     fx.burst(r.left + r.width / 2, r.top + r.height / 2, 110, .5);
